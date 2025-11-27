@@ -1,0 +1,43 @@
+[package]
+name = "lcked"
+version = "0.1.0"
+authors = [ "Ossi Herrala <oherrala@iki.fi>" ]
+edition = "2024"
+rust-version = "1.91"
+
+description = "Locked in memory"
+homepage = "https://github.com/oherrala/lcked#readme"
+repository = "https://github.com/oherrala/lcked"
+
+[dependencies]
+cfg-if = "1"
+# libc = "0.2"
+libc.path = "../libc/"
+
+[dev-dependencies]
+quickcheck = "1"
+
+[lints.rust]
+deprecated-safe = { level = "deny", priority = -1 }
+future-incompatible = { level = "deny", priority = -1 }
+keyword-idents = { level = "deny", priority = -1 }
+let-underscore = { level = "deny", priority = -1 }
+nonstandard-style = { level = "deny", priority = -1 }
+refining-impl-trait = { level = "deny", priority = -1 }
+rust-2018-compatibility = { level = "deny", priority = -1 }
+rust-2018-idioms  = { level = "deny", priority = -1 }
+rust-2021-compatibility = { level = "deny", priority = -1 }
+rust-2024-compatibility = { level = "deny", priority = -1 }
+
+# Lonely lints
+unsafe-code = "deny"
+if_let_rescope = "allow"
+
+[workspace.lints.clippy]
+# See https://doc.rust-lang.org/nightly/clippy/lints.html
+correctness = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+restriction = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
