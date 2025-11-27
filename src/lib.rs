@@ -22,9 +22,9 @@ impl LockedBox {
         let len = input.len();
 
         let (dst_ptr, memlen) = ffi::mmap_alloc(len)?;
-        let _res = ffi::mlock(dst_ptr as *mut c_void, memlen);
-        let _res = ffi::madvice_dontdump(dst_ptr as *mut c_void, memlen);
-        let _res = ffi::minherit_none(dst_ptr as *mut c_void, len);
+        let _res = ffi::mlock(dst_ptr.cast_mut(), memlen);
+        let _res = ffi::madvice_dontdump(dst_ptr.cast_mut(), memlen);
+        let _res = ffi::minherit_none(dst_ptr.cast_mut(), len);
 
         let locked_box = LockedBox {
             ptr: dst_ptr,
@@ -36,7 +36,7 @@ impl LockedBox {
             unsafe { copy_nonoverlapping(src_ptr, s.as_mut_ptr(), s.len()) };
         })?;
 
-        volatile_zero_with_fence(src_ptr as *mut u8, len);
+        volatile_zero_with_fence(src_ptr.cast_mut(), len);
 
         Ok(locked_box)
     }
@@ -51,9 +51,9 @@ impl LockedBox {
     {
         let slice: &mut [u8] =
             unsafe { std::slice::from_raw_parts_mut(self.ptr as *mut u8, self.len) };
-        ffi::mprotect_write(self.ptr as *mut c_void, self.memlen)?;
+        ffi::mprotect_write(self.ptr.cast_mut(), self.memlen)?;
         let ret: T = f(slice);
-        ffi::mprotect_none(self.ptr as *mut c_void, self.memlen)?;
+        ffi::mprotect_none(self.ptr.cast_mut(), self.memlen)?;
         Ok(ret)
     }
 
@@ -61,23 +61,18 @@ impl LockedBox {
     where
         F: FnOnce(&[u8]) -> T,
     {
-        let slice: &[u8] = unsafe { std::slice::from_raw_parts(self.ptr as *const u8, self.len) };
-        ffi::mprotect_read(self.ptr as *mut c_void, self.memlen)?;
+        let slice: &[u8] = unsafe { std::slice::from_raw_parts(self.ptr.cast(), self.len) };
+        ffi::mprotect_read(self.ptr.cast_mut(), self.memlen)?;
         let ret: T = f(slice);
-        ffi::mprotect_none(self.ptr as *mut c_void, self.memlen)?;
+        ffi::mprotect_none(self.ptr.cast_mut(), self.memlen)?;
         Ok(ret)
-    }
-
-    pub fn addr_range(&self) -> (usize, usize) {
-        (self.ptr as usize, unsafe { self.ptr.add(self.memlen) }
-            as usize)
     }
 }
 
 impl Drop for LockedBox {
     fn drop(&mut self) {
         self.clear();
-        let _res = ffi::munmap(self.ptr as *mut c_void, self.memlen);
+        let _res = ffi::munmap(self.ptr.cast_mut(), self.memlen);
     }
 }
 
